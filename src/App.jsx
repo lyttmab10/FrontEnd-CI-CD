@@ -794,7 +794,7 @@ export default function App() {
                       </svg>
                     </div>
                     <div>
-                      <div className="tram-title">รถสายสีเขียว T1</div>
+                      <div className="tram-title">รถสายสีแดง T3</div>
                       <div className="tram-eta">กำลังมาถึงใน 2 นาที (150 ม.)</div>
                     </div>
                   </div>
