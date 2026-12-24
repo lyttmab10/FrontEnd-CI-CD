@@ -1,460 +1,947 @@
 import React, { useState, useEffect } from "react";
 
-// ข้อมูลสถานีจำลองภายใน ม.ราชภัฏนครปฐม
-const STATIONS = [
-  { id: 0, name: "ประตูหน้า (ถนนมาลัยแมน)", x: 18, y: 78, landmark: "จุดขึ้น-ลงหลัก / ป้ายรถเมล์" },
-  { id: 1, name: "อาคารเรียนรวม A1", x: 32, y: 52, landmark: "ศูนย์ภาษาและคอมพิวเตอร์" },
-  { id: 2, name: "หอประชุมสิริวรปัญญา", x: 52, y: 26, landmark: "ลานกิจกรรมกลาง" },
-  { id: 3, name: "คณะวิทยาศาสตร์และเทคโนโลยี", x: 78, y: 34, landmark: "อาคารศูนย์วิทยาศาสตร์" },
-  { id: 4, name: "โรงอาหารกลาง", x: 80, y: 66, landmark: "ศูนย์อาหารและสวัสดิการ" },
-  { id: 5, name: "หอพักนักศึกษา / สนามกีฬา", x: 52, y: 82, landmark: "อาคารพลศึกษา" },
+const STYLES = `
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", Roboto, sans-serif;
+  }
+
+  body {
+    background: #eef1f5;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100vh;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 10px;
+    background: #fff;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1b5e20, #2e7d32);
+    border: 2px solid #f5c542;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    box-shadow: 0 2px 6px rgba(27, 94, 32, 0.25);
+  }
+
+  .brand-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #111827;
+    line-height: 1.15;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: #6b7280;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .icon-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 50%;
+    color: #374151;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .icon-btn:hover {
+    background: #f3f4f6;
+  }
+
+  .notif-dot {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    width: 7px;
+    height: 7px;
+    background: #ef4444;
+    border-radius: 50%;
+    border: 1.5px solid #fff;
+  }
+
+  /* Search Bar */
+  .search-wrap {
+    padding: 0 16px 10px;
+    background: #fff;
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    background: #f3f4f6;
+    border-radius: 999px;
+    padding: 9px 14px;
+    gap: 8px;
+  }
+
+  .search-input {
+    border: none;
+    background: transparent;
+    outline: none;
+    flex: 1;
+    font-size: 13px;
+    color: #111827;
+  }
+
+  .search-input::placeholder {
+    color: #9ca3af;
+  }
+
+  /* Filter Chips */
+  .chips-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 16px 10px;
+    background: #fff;
+    scrollbar-width: none;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .chips-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip {
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    background: #fff;
+    transition: all 0.2s;
+  }
+
+  .chip-all {
+    border-color: #1e3a8a;
+    color: #1e3a8a;
+  }
+  .chip-all.active {
+    background: #1e3a8a;
+    color: #fff;
+  }
+
+  .chip-green {
+    border-color: #16a34a;
+    color: #15803d;
+  }
+  .chip-green.active {
+    background: #16a34a;
+    color: #fff;
+  }
+
+  .chip-blue {
+    border-color: #2563eb;
+    color: #1d4ed8;
+  }
+  .chip-blue.active {
+    background: #2563eb;
+    color: #fff;
+  }
+
+  .chip-orange {
+    border-color: #ea580c;
+    color: #c2410c;
+  }
+  .chip-orange.active {
+    background: #ea580c;
+    color: #fff;
+  }
+
+  /* Map Container */
+  .map-section {
+    position: relative;
+    flex: 1;
+    min-height: 360px;
+    background: #f2f4f7;
+    overflow: hidden;
+  }
+
+  .map-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    min-height: 360px;
+  }
+
+  .floating-left-btn {
+    position: absolute;
+    left: 12px;
+    bottom: 14px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1f2937;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+  }
+
+  .floating-right-wrap {
+    position: absolute;
+    right: 12px;
+    bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .gps-circle-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    color: #1f2937;
+  }
+
+  .nav-pill-btn {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1f2937;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+  }
+
+  /* Bottom Sheet */
+  .sheet {
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    padding: 14px 16px 12px;
+    margin-top: -10px;
+    position: relative;
+    z-index: 5;
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+  }
+
+  .stop-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #111827;
+  }
+
+  .stop-distance {
+    font-size: 12px;
+    color: #6b7280;
+    margin: 2px 0 12px 22px;
+  }
+
+  .tram-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  .tram-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .tram-info-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .tram-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #ecfdf5;
+    color: #15803d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #bbf7d0;
+  }
+
+  .tram-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .tram-eta {
+    font-size: 12px;
+    color: #4b5563;
+    margin-top: 2px;
+  }
+
+  .seat-badge {
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .call-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(90deg, #1d4ed8 0%, #0284c7 45%, #16a34a 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+    transition: transform 0.1s, opacity 0.2s;
+  }
+
+  .call-btn:active {
+    transform: scale(0.98);
+  }
+
+  .call-btn.called {
+    background: linear-gradient(90deg, #15803d, #16a34a);
+  }
+
+  .next-trams {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-left: 4px;
+  }
+
+  .next-tram-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #374151;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Secondary Tab Content */
+  .tab-content {
+    flex: 1;
+    padding: 16px;
+    background: #f8fafc;
+    overflow-y: auto;
+  }
+
+  .section-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #111827;
+    margin-bottom: 12px;
+  }
+
+  .list-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid #e5e7eb;
+    background: #fff;
+    padding: 8px 4px 10px;
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+  }
+
+  .nav-item {
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 2px 0;
+  }
+
+  .nav-item.active {
+    color: #2563eb;
+  }
+`;
+
+const STOPS = [
+  { id: "P11", name: "อาคารปฏิบัติการฝั่งตะวันออก", dist: "20 ม.", x: 248, y: 175, badgeColor: "#1e3a8a" },
+  { id: "P6", name: "โรงเรียนสาธิตฯ", dist: "180 ม.", x: 145, y: 235, badgeColor: "#2563eb" },
+  { id: "P3", name: "ตึกอธิการบดี", dist: "320 ม.", x: 185, y: 318, badgeColor: "#7e22ce" },
+  { id: "P1", name: "ประตูหน้า (ถนนมาลัยแมน)", dist: "450 ม.", x: 95, y: 345, badgeColor: "#15803d" },
+  { id: "P8", name: "คณะวิทยาศาสตร์และเทคโนโลยี", dist: "210 ม.", x: 200, y: 105, badgeColor: "#16a34a" },
+  { id: "P14", name: "หอพักนักศึกษา", dist: "510 ม.", x: 280, y: 255, badgeColor: "#ea580c" },
 ];
 
-// ข้อมูลรถรางเริ่มต้น
-const INITIAL_TRAMS = [
-  {
-    id: "TRAM-01",
-    name: "รถรางสาย 1 (สีเขียว)",
-    segmentIndex: 0,
-    progress: 0.25,
-    speed: 18,
-    battery: 88,
-    crowd: "โล่ง",
-    color: "#10b981",
-    active: true,
-  },
-  {
-    id: "TRAM-02",
-    name: "รถรางสาย 2 (สีทอง)",
-    segmentIndex: 2,
-    progress: 0.6,
-    speed: 22,
-    battery: 72,
-    crowd: "ปานกลาง",
-    color: "#f59e0b",
-    active: true,
-  },
-  {
-    id: "TRAM-03",
-    name: "รถรางสาย 3 (สีฟ้า)",
-    segmentIndex: 4,
-    progress: 0.1,
-    speed: 15,
-    battery: 94,
-    crowd: "หนาแน่น",
-    color: "#0ea5e9",
-    active: true,
-  },
+const SCHEDULES = [
+  { period: "ช่วงเช้า (เร่งด่วน)", time: "07:30 - 09:00 น.", freq: "ทุก 5 นาที" },
+  { period: "ช่วงสาย - บ่าย", time: "09:01 - 15:30 น.", freq: "ทุก 10 นาที" },
+  { period: "ช่วงเย็น (เลิกเรียน)", time: "15:31 - 18:30 น.", freq: "ทุก 5 นาที" },
+  { period: "รอบค่ำ", time: "18:31 - 20:00 น.", freq: "ทุก 15 นาที" },
 ];
-
-// ตารางเวลาเดินรถ
-const SCHEDULE_DATA = [
-  { period: "ช่วงเช้า (เร่งด่วน)", time: "07:30 - 09:00 น.", interval: "ทุก 5 นาที", trams: "3 คัน" },
-  { period: "ช่วงสาย - บ่าย", time: "09:01 - 15:30 น.", interval: "ทุก 10 นาที", trams: "2 คัน" },
-  { period: "ช่วงเย็น (เลิกเรียน)", time: "15:31 - 18:30 น.", interval: "ทุก 5 นาที", trams: "3 คัน" },
-  { period: "รอบพิเศษ (ค่ำ)", time: "18:31 - 20:00 น.", interval: "ทุก 15 นาที", trams: "1 คัน" },
-];
-
-const crowdBadge = (level) => {
-  if (level === "โล่ง") return "bg-emerald-100 text-emerald-700 border-emerald-200";
-  if (level === "ปานกลาง") return "bg-amber-100 text-amber-700 border-amber-200";
-  return "bg-rose-100 text-rose-700 border-rose-200";
-};
 
 export default function App() {
-  const [trams, setTrams] = useState(INITIAL_TRAMS);
-  const [selectedStation, setSelectedStation] = useState(STATIONS[0]);
-  const [activeTab, setActiveTab] = useState("map"); // map | schedule | report
-  const [notifiedStationId, setNotifiedStationId] = useState(null);
-  const [reportText, setReportText] = useState("");
-  const [reportSubmitted, setReportSubmitted] = useState(false);
+  const [activeTab, setActiveTab] = useState("map");
+  const [selectedFilter, setSelectedFilter] = useState("all");
+  const [selectedStop, setSelectedStop] = useState(STOPS[0]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isCalled, setIsCalled] = useState(false);
+  const [tick, setTick] = useState(0);
 
-  // จำลองการเคลื่อนที่ของรถรางแบบเรียลไทม์
   useEffect(() => {
     const timer = setInterval(() => {
-      setTrams((prev) =>
-        prev.map((tram) => {
-          let nextProgress = tram.progress + 0.03;
-          let nextSegment = tram.segmentIndex;
-          if (nextProgress >= 1) {
-            nextProgress = 0;
-            nextSegment = (tram.segmentIndex + 1) % STATIONS.length;
-          }
-          return { ...tram, progress: nextProgress, segmentIndex: nextSegment };
-        })
-      );
-    }, 500);
+      setTick((t) => (t + 1) % 100);
+    }, 1000);
     return () => clearInterval(timer);
   }, []);
 
-  // คำนวณพิกัดรถรางบนแผนที่ SVG
-  const getTramPosition = (tram) => {
-    const from = STATIONS[tram.segmentIndex];
-    const to = STATIONS[(tram.segmentIndex + 1) % STATIONS.length];
-    return {
-      x: from.x + (to.x - from.x) * tram.progress,
-      y: from.y + (to.y - from.y) * tram.progress,
-    };
-  };
+  const showGreen = selectedFilter === "all" || selectedFilter === "green";
+  const showBlue = selectedFilter === "all" || selectedFilter === "blue";
+  const showOrange = selectedFilter === "all" || selectedFilter === "orange";
 
-  // คำนวณเวลาโดยประมาณ (นาที) ที่รถจะถึงสถานีที่เลือก
-  const estimateETA = (tram, targetId) => {
-    let steps = (targetId - tram.segmentIndex + STATIONS.length) % STATIONS.length;
-    if (steps === 0 && tram.progress > 0.1) steps = STATIONS.length;
-    const minutes = Math.max(1, Math.round((steps - tram.progress) * 2.2));
-    return minutes;
-  };
+  const tramOffset = Math.sin(tick * 0.25) * 6;
 
-  // เส้นทางวนลูปสำหรับ SVG polyline
-  const routePoints = [...STATIONS, STATIONS[0]].map((s) => `${s.x},${s.y}`).join(" ");
-
-  const handleReportSubmit = (e) => {
-    e.preventDefault();
-    if (!reportText.trim()) return;
-    setReportSubmitted(true);
-    setReportText("");
-    setTimeout(() => setReportSubmitted(false), 3500);
-  };
+  const filteredStops = STOPS.filter(
+    (s) =>
+      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.id.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans">
-      {/* Header */}
-      <header className="bg-emerald-900 text-white shadow-md sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center shadow-sm">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7h8m-8 4h8m-9 8h10a2 2 0 002-2V7a4 4 0 00-4-4H9a4 4 0 00-4 4v10a2 2 0 002 2zm1 0l-1 2m9-2l1 2" />
-              </svg>
-            </div>
+    <>
+      <style>{STYLES}</style>
+      <div className="app-shell">
+        {/* Header */}
+        <header className="header">
+          <div className="brand">
+            <div className="logo-badge">NPRU</div>
             <div>
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight leading-tight">
-                NPRU Smart Tram
-              </h1>
-              <p className="text-xs text-emerald-200">
-                ระบบติดตามรถรางไฟฟ้าอัจฉริยะ ม.ราชภัฏนครปฐม
-              </p>
+              <div className="brand-title">NPRU Smart Tram</div>
+              <div className="brand-sub">Nakhon Pathom Rajabhat University</div>
             </div>
           </div>
-
-          <nav className="flex items-center gap-1.5 bg-emerald-950/50 p-1 rounded-xl self-start sm:self-auto">
-            {[
-              { id: "map", label: "แผนที่สด" },
-              { id: "schedule", label: "ตารางเดินรถ" },
-              { id: "report", label: "แจ้งปัญหา" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                  activeTab === tab.id
-                    ? "bg-amber-400 text-emerald-950 shadow-sm"
-                    : "text-emerald-100 hover:bg-emerald-800/60"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-      </header>
-
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
-        {/* แถบสถานะภาพรวม */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-            <p className="text-xs text-slate-500 font-medium">สถานะระบบ</p>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-lg font-bold text-slate-900">เปิดให้บริการ</span>
-            </div>
+          <div className="header-actions">
+            <button className="icon-btn" onClick={() => setActiveTab("profile")} aria-label="โปรไฟล์">
+              <svg width="21" height="21" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M5 19c1.5-3.5 4.2-5 7-5s5.5 1.5 7 5" strokeLinecap="round" />
+              </svg>
+            </button>
+            <button className="icon-btn" aria-label="แจ้งเตือน">
+              <svg width="21" height="21" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+                <path d="M18 16v-5a6 6 0 10-12 0v5l-2 2h16l-2-2z" strokeLinejoin="round" />
+                <path d="M10 20a2 2 0 004 0" strokeLinecap="round" />
+              </svg>
+              <span className="notif-dot" />
+            </button>
           </div>
-          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-            <p className="text-xs text-slate-500 font-medium">รถรางที่วิ่งอยู่</p>
-            <p className="text-2xl font-bold text-emerald-700 mt-0.5">{trams.length} <span className="text-sm font-normal text-slate-500">คัน</span></p>
-          </div>
-          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-            <p className="text-xs text-slate-500 font-medium">สถานีทั้งหมด</p>
-            <p className="text-2xl font-bold text-slate-900 mt-0.5">{STATIONS.length} <span className="text-sm font-normal text-slate-500">จุดจอด</span></p>
-          </div>
-          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-            <p className="text-xs text-slate-500 font-medium">เวลารอเฉลี่ย</p>
-            <p className="text-2xl font-bold text-amber-600 mt-0.5">~4 <span className="text-sm font-normal text-slate-500">นาที</span></p>
-          </div>
-        </section>
+        </header>
 
-        {/* แท็บที่ 1: แผนที่สด */}
-        {activeTab === "map" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* แผนที่จำลอง SVG */}
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                  <h2 className="font-bold text-slate-900">แผนที่เส้นทางรถราง (Real-Time Simulation)</h2>
-                  <p className="text-xs text-slate-500">คลิกที่จุดสถานีบนแผนที่เพื่อตรวจสอบเวลารถเข้าใกล้</p>
-                </div>
-                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Live Tracking
-                </span>
-              </div>
-
-              <div className="relative bg-slate-100/80 p-3 flex-1 flex items-center justify-center">
-                <svg viewBox="0 0 100 100" className="w-full max-h-[430px] rounded-xl bg-emerald-50/60 border border-emerald-100">
-                  {/* ตารางพื้นหลังเบาๆ */}
-                  <defs>
-                    <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
-                      <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#d1fae5" strokeWidth="0.4" />
-                    </pattern>
-                  </defs>
-                  <rect width="100" height="100" fill="url(#grid)" />
-
-                  {/* เส้นทางวนลูป */}
-                  <polyline
-                    points={routePoints}
-                    fill="none"
-                    stroke="#cbd5e1"
-                    strokeWidth="2.8"
-                    strokeLinejoin="round"
-                  />
-                  <polyline
-                    points={routePoints}
-                    fill="none"
-                    stroke="#059669"
-                    strokeWidth="1.2"
-                    strokeDasharray="2.5 2"
-                    strokeLinejoin="round"
-                  />
-
-                  {/* จุดสถานี */}
-                  {STATIONS.map((station) => {
-                    const isSelected = selectedStation.id === station.id;
-                    return (
-                      <g
-                        key={station.id}
-                        className="cursor-pointer"
-                        onClick={() => setSelectedStation(station)}
-                      >
-                        {isSelected && (
-                          <circle cx={station.x} cy={station.y} r="4.8" fill="#fbbf24" opacity="0.35">
-                            <animate attributeName="r" values="3.5;6;3.5" dur="1.8s" repeatCount="indefinite" />
-                          </circle>
-                        )}
-                        <circle
-                          cx={station.x}
-                          cy={station.y}
-                          r={isSelected ? 2.8 : 2.2}
-                          fill={isSelected ? "#f59e0b" : "#ffffff"}
-                          stroke="#065f46"
-                          strokeWidth="1"
-                        />
-                        <text
-                          x={station.x}
-                          y={station.y + 6}
-                          textAnchor="middle"
-                          fontSize="2.7"
-                          fontWeight={isSelected ? "700" : "500"}
-                          fill="#0f172a"
-                        >
-                          {station.name.split(" ")[0]}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  {/* ตำแหน่งรถราง */}
-                  {trams.map((tram) => {
-                    const pos = getTramPosition(tram);
-                    return (
-                      <g key={tram.id} style={{ transition: "transform 0.48s linear" }}>
-                        <circle cx={pos.x} cy={pos.y} r="3.4" fill={tram.color} opacity="0.22" />
-                        <circle
-                          cx={pos.x}
-                          cy={pos.y}
-                          r="2.4"
-                          fill={tram.color}
-                          stroke="#ffffff"
-                          strokeWidth="0.9"
-                        />
-                        <text
-                          x={pos.x}
-                          y={pos.y - 3.6}
-                          textAnchor="middle"
-                          fontSize="2.4"
-                          fontWeight="700"
-                          fill="#1e293b"
-                        >
-                          {tram.id.replace("TRAM-", "T")}
-                        </text>
-                      </g>
-                    );
-                  })}
+        {/* Search & Chips (shown on map & stops) */}
+        {(activeTab === "map" || activeTab === "stops") && (
+          <>
+            <div className="search-wrap">
+              <div className="search-box">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#6b7280" strokeWidth="2">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+                </svg>
+                <input
+                  className="search-input"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="ค้นหาอาคาร จุดจอด หรือปลายทาง..."
+                />
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#6b7280" strokeWidth="2">
+                  <rect x="9" y="3" width="6" height="10" rx="3" />
+                  <path d="M5 11a7 7 0 0014 0M12 18v3" strokeLinecap="round" />
                 </svg>
               </div>
             </div>
 
-            {/* แผงด้านขวา: รายละเอียดสถานี & รถที่กำลังมาถึง */}
-            <div className="space-y-4">
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                      สถานีที่เลือก
-                    </span>
-                    <h3 className="text-lg font-bold text-slate-900 mt-0.5">
-                      {selectedStation.name}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">{selectedStation.landmark}</p>
+            {activeTab === "map" && (
+              <div className="chips-row">
+                <button
+                  className={`chip chip-all ${selectedFilter === "all" ? "active" : ""}`}
+                  onClick={() => setSelectedFilter("all")}
+                >
+                  ทั้งหมด (4)
+                </button>
+                <button
+                  className={`chip chip-green ${selectedFilter === "green" ? "active" : ""}`}
+                  onClick={() => setSelectedFilter("green")}
+                >
+                  สายสีเขียว - อาคารวิทย์
+                </button>
+                <button
+                  className={`chip chip-blue ${selectedFilter === "blue" ? "active" : ""}`}
+                  onClick={() => setSelectedFilter("blue")}
+                >
+                  สายสีน้ำเงิน - หอพัก
+                </button>
+                <button
+                  className={`chip chip-orange ${selectedFilter === "orange" ? "active" : ""}`}
+                  onClick={() => setSelectedFilter("orange")}
+                >
+                  สายสีส้ม - ฝั่งตะวันออก
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* TAB: MAP */}
+        {activeTab === "map" && (
+          <>
+            <section className="map-section">
+              <svg viewBox="0 0 380 410" className="map-svg" preserveAspectRatio="xMidYMid slice">
+                {/* Base Map Background */}
+                <rect width="380" height="410" fill="#eef1f4" />
+
+                {/* White street grid */}
+                <path d="M0 70 H380 M0 165 H380 M0 275 H380 M0 355 H380" stroke="#ffffff" strokeWidth="10" />
+                <path d="M65 0 V410 M160 0 V410 M265 0 V410 M340 0 V410" stroke="#ffffff" strokeWidth="9" />
+
+                {/* Green campus zones */}
+                <rect x="75" y="135" width="75" height="60" rx="8" fill="#d9eed6" />
+                <rect x="200" y="290" width="90" height="70" rx="10" fill="#d9eed6" />
+                <rect x="295" y="45" width="60" height="55" rx="8" fill="#d9eed6" />
+                <rect x="20" y="12" width="40" height="50" rx="6" fill="#d9eed6" />
+
+                {/* Pond / Blue water */}
+                <path d="M128 285 Q148 272 162 292 T138 320 Z" fill="#9bc9f7" opacity="0.85" />
+
+                {/* Route Blue */}
+                {showBlue && (
+                  <path
+                    d="M210 105 C215 155 180 185 170 205 C140 215 100 180 85 205 C70 230 95 255 82 285 C70 315 120 345 165 340 C205 335 235 290 225 250 C215 215 235 180 250 160"
+                    fill="none"
+                    stroke="#2563eb"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                )}
+
+                {/* Route Green */}
+                {showGreen && (
+                  <path
+                    d="M212 105 C225 130 238 155 245 175 C258 195 215 225 188 215"
+                    fill="none"
+                    stroke="#16a34a"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                )}
+
+                {/* Route Orange */}
+                {showOrange && (
+                  <path
+                    d="M252 175 C268 188 290 215 278 245 C266 275 245 295 215 305"
+                    fill="none"
+                    stroke="#e15b4b"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                )}
+
+                {/* Route Purple inner loop */}
+                {showBlue && (
+                  <path
+                    d="M170 235 Q205 220 222 250 Q210 295 168 310 Q145 270 170 235"
+                    fill="none"
+                    stroke="#8b5cf6"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                    opacity="0.9"
+                  />
+                )}
+
+                {/* Current User Location Dot */}
+                <circle cx="195" cy="212" r="10" fill="#3b82f6" opacity="0.22" />
+                <circle cx="195" cy="212" r="5" fill="#2563eb" stroke="#fff" strokeWidth="2" />
+                <rect x="155" y="220" width="80" height="16" rx="4" fill="#fff" opacity="0.92" />
+                <text x="195" y="231" textAnchor="middle" fontSize="9" fontWeight="600" fill="#374151">
+                  ตำแหน่งปัจจุบัน
+                </text>
+
+                {/* Stop P11 */}
+                <g style={{ cursor: "pointer" }} onClick={() => setSelectedStop(STOPS[0])}>
+                  <circle cx="248" cy="168" r="6" fill="#fff" stroke="#1e3a8a" strokeWidth="2.5" />
+                  <rect x="259" y="155" width="32" height="18" rx="4" fill="#1e3a8a" />
+                  <text x="275" y="167" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">
+                    P11
+                  </text>
+                  <rect x="218" y="176" width="112" height="17" rx="4" fill="#fff" opacity="0.95" />
+                  <text x="274" y="188" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#111827">
+                    อาคารปฏิบัติการฝั่งตะวันออก
+                  </text>
+                </g>
+
+                {/* Stop P6 */}
+                <g style={{ cursor: "pointer" }} onClick={() => setSelectedStop(STOPS[1])}>
+                  <circle cx="96" cy="236" r="5.5" fill="#fff" stroke="#2563eb" strokeWidth="2.5" />
+                  <rect x="115" y="225" width="28" height="17" rx="4" fill="#2563eb" />
+                  <text x="129" y="237" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">
+                    P6
+                  </text>
+                  <rect x="98" y="245" width="62" height="15" rx="4" fill="#fff" opacity="0.95" />
+                  <text x="129" y="256" textAnchor="middle" fontSize="9" fontWeight="600" fill="#1f2937">
+                    โรงเรียนสาธิตฯ
+                  </text>
+                </g>
+
+                {/* Stop P3 */}
+                <g style={{ cursor: "pointer" }} onClick={() => setSelectedStop(STOPS[2])}>
+                  <rect x="155" y="302" width="28" height="17" rx="4" fill="#7e22ce" />
+                  <text x="169" y="314" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">
+                    P3
+                  </text>
+                  <rect x="140" y="321" width="58" height="15" rx="4" fill="#fff" opacity="0.95" />
+                  <text x="169" y="332" textAnchor="middle" fontSize="9" fontWeight="600" fill="#1f2937">
+                    ตึกอธิการบดี
+                  </text>
+                </g>
+
+                {/* Tram T1 (Green) */}
+                {showGreen && (
+                  <g transform={`translate(0, ${tramOffset * 0.4})`}>
+                    <circle cx="204" cy="108" r="12" fill="#16a34a" stroke="#fff" strokeWidth="2.5" />
+                    <text x="204" y="112" textAnchor="middle" fontSize="11" fill="#fff">
+                      🚌
+                    </text>
+                    <rect x="168" y="122" width="72" height="18" rx="5" fill="#fff" stroke="#d1fae5" strokeWidth="1" />
+                    <text x="204" y="134" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#15803d">
+                      T1 - อีก 2 นาที
+                    </text>
+                  </g>
+                )}
+
+                {/* Tram T2 (Blue) */}
+                {showBlue && (
+                  <g transform={`translate(${tramOffset * 0.5}, 0)`}>
+                    <circle cx="178" cy="162" r="12" fill="#2563eb" stroke="#fff" strokeWidth="2.5" />
+                    <text x="178" y="166" textAnchor="middle" fontSize="11" fill="#fff">
+                      🚌
+                    </text>
+                    <rect x="142" y="177" width="72" height="18" rx="5" fill="#fff" stroke="#dbeafe" strokeWidth="1" />
+                    <text x="178" y="189" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#1d4ed8">
+                      T2 - อีก 5 นาที
+                    </text>
+                  </g>
+                )}
+
+                {/* Tram T3 (Orange) */}
+                {showOrange && (
+                  <g transform={`translate(0, ${-tramOffset * 0.45})`}>
+                    <circle cx="277" cy="245" r="12" fill="#ea580c" stroke="#fff" strokeWidth="2.5" />
+                    <text x="277" y="249" textAnchor="middle" fontSize="11" fill="#fff">
+                      🚌
+                    </text>
+                    <rect x="242" y="260" width="70" height="18" rx="5" fill="#fff" stroke="#ffedd5" strokeWidth="1" />
+                    <text x="277" y="272" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#c2410c">
+                      T3 - กำลังมา
+                    </text>
+                  </g>
+                )}
+              </svg>
+
+              {/* Floating Buttons */}
+              <button
+                className="floating-left-btn"
+                onClick={() => {
+                  setSelectedStop(STOPS[0]);
+                  setIsCalled(false);
+                }}
+              >
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#111827" strokeWidth="2">
+                  <circle cx="12" cy="12" r="7" />
+                  <circle cx="12" cy="12" r="2" fill="#111827" />
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                </svg>
+                หาป้ายใกล้ที่สุด
+              </button>
+
+              <div className="floating-right-wrap">
+                <button className="gps-circle-btn" aria-label="ตำแหน่งปัจจุบัน">
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="6" />
+                    <circle cx="12" cy="12" r="2" fill="currentColor" />
+                    <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+                  </svg>
+                </button>
+                <button className="nav-pill-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="#1e3a8a">
+                    <path d="M21 3L3 10.5l7.5 3L13.5 21 21 3z" />
+                  </svg>
+                  นำทาง
+                </button>
+              </div>
+            </section>
+
+            {/* Bottom Sheet */}
+            <section className="sheet">
+              <div className="stop-header">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="#dc2626">
+                  <path d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" />
+                </svg>
+                <span>
+                  ป้าย {selectedStop.id} · {selectedStop.name}
+                </span>
+              </div>
+              <div className="stop-distance">ใกล้ตัวคุณ {selectedStop.dist}</div>
+
+              <div className="tram-card">
+                <div className="tram-card-top">
+                  <div className="tram-info-left">
+                    <div className="tram-icon-box">
+                      <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                        <rect x="5" y="4" width="14" height="14" rx="3" />
+                        <path d="M5 11h14M8 18l-1 2M16 18l1 2" strokeLinecap="round" />
+                      </svg>
+                    </div>
+                    <div>
+                      <div className="tram-title">รถสายสีเขียว T1</div>
+                      <div className="tram-eta">กำลังมาถึงใน 2 นาที (150 ม.)</div>
+                    </div>
                   </div>
+                  <span className="seat-badge">มีที่นั่งว่าง</span>
                 </div>
 
                 <button
-                  onClick={() =>
-                    setNotifiedStationId(
-                      notifiedStationId === selectedStation.id ? null : selectedStation.id
-                    )
-                  }
-                  className={`w-full mt-4 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                    notifiedStationId === selectedStation.id
-                      ? "bg-amber-400 text-emerald-950"
-                      : "bg-emerald-800 text-white hover:bg-emerald-900"
-                  }`}
+                  className={`call-btn ${isCalled ? "called" : ""}`}
+                  onClick={() => setIsCalled(!isCalled)}
                 >
-                  {notifiedStationId === selectedStation.id
-                    ? "เปิดแจ้งเตือนสถานีนี้แล้ว"
-                    : "แจ้งเตือนเมื่อรถใกล้ถึงสถานีนี้"}
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth="2.2">
+                    <rect x="5" y="4" width="14" height="14" rx="3" />
+                    <path d="M5 11h14" />
+                  </svg>
+                  {isCalled ? "แจ้งคนขับเรียบร้อยแล้ว (กดเพื่อยกเลิก)" : "กดเพื่อเรียก/แจ้งขึ้นรถ"}
                 </button>
+              </div>
 
-                <div className="mt-5 space-y-3">
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                    รถรางที่กำลังเข้าสู่สถานี
-                  </p>
-                  {[...trams]
-                    .sort(
-                      (a, b) =>
-                        estimateETA(a, selectedStation.id) - estimateETA(b, selectedStation.id)
-                    )
-                    .map((tram) => {
-                      const eta = estimateETA(tram, selectedStation.id);
-                      const nextSt = STATIONS[(tram.segmentIndex + 1) % STATIONS.length].name;
-                      return (
-                        <div
-                          key={tram.id}
-                          className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span
-                                className="w-2.5 h-2.5 rounded-full shrink-0"
-                                style={{ backgroundColor: tram.color }}
-                              />
-                              <span className="font-bold text-sm text-slate-900 truncate">
-                                {tram.id}
-                              </span>
-                              <span
-                                className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${crowdBadge(
-                                  tram.crowd
-                                )}`}
-                              >
-                                {tram.crowd}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-500 mt-1 truncate">
-                              มุ่งหน้า: {nextSt} • แบต {tram.battery}%
-                            </p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <p className="text-lg font-extrabold text-emerald-700 leading-none">
-                              {eta}
-                            </p>
-                            <p className="text-[11px] text-slate-500 mt-0.5">นาที</p>
-                          </div>
-                        </div>
-                      );
-                    })}
+              <div className="next-trams">
+                <div className="next-tram-row">
+                  <span className="dot" style={{ background: "#2563eb" }} />
+                  <span>T2 (สายสีน้ำเงิน) · อีก 6 นาที (ว่าง)</span>
+                </div>
+                <div className="next-tram-row">
+                  <span className="dot" style={{ background: "#ea580c" }} />
+                  <span>T3 (สายสีส้ม) · อีก 11 นาที (ค่อนข้างแน่น)</span>
                 </div>
               </div>
-            </div>
-          </div>
+            </section>
+          </>
         )}
 
-        {/* แท็บที่ 2: ตารางเดินรถ */}
-        {activeTab === "schedule" && (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900">ตารางเวลาเดินรถ NPRU Smart Tram</h2>
-              <p className="text-sm text-slate-500">เปิดให้บริการวันจันทร์ - ศุกร์ (เว้นวันหยุดนักขัตฤกษ์)</p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
-                    <th className="py-3.5 px-6 font-semibold">ช่วงเวลา</th>
-                    <th className="py-3.5 px-6 font-semibold">เวลาให้บริการ</th>
-                    <th className="py-3.5 px-6 font-semibold">ความถี่โดยประมาณ</th>
-                    <th className="py-3.5 px-6 font-semibold">จำนวนรถที่วิ่ง</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
-                  {SCHEDULE_DATA.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-emerald-50/40 transition-colors">
-                      <td className="py-4 px-6 font-semibold text-slate-900">{row.period}</td>
-                      <td className="py-4 px-6 text-slate-700">{row.time}</td>
-                      <td className="py-4 px-6">
-                        <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-medium">
-                          {row.interval}
-                        </span>
-                      </td>
-                      <td className="py-4 px-6 text-slate-700">{row.trams}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* แท็บที่ 3: แจ้งปัญหา */}
-        {activeTab === "report" && (
-          <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-            <h2 className="text-lg font-bold text-slate-900">แจ้งปัญหาหรือข้อเสนอแนะ</h2>
-            <p className="text-sm text-slate-500 mt-1">
-              หากพบรถรางชำรุด ลืมของบนรถ หรือต้องการเสนอแนะการให้บริการ สามารถแจ้งได้ที่นี่
-            </p>
-
-            <form onSubmit={handleReportSubmit} className="mt-5 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  รายละเอียดที่ต้องการแจ้ง
-                </label>
-                <textarea
-                  rows={4}
-                  value={reportText}
-                  onChange={(e) => setReportText(e.target.value)}
-                  placeholder="เช่น ลืมกระเป๋าไว้บนรถราง TRAM-01 ช่วงเวลา 10:30 น. หรือแอร์ไม่เย็น..."
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="bg-emerald-800 hover:bg-emerald-900 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer"
+        {/* TAB: STOPS */}
+        {activeTab === "stops" && (
+          <div className="tab-content">
+            <div className="section-title">จุดจอดรถรางทั้งหมด (16 ป้าย)</div>
+            {filteredStops.map((stop) => (
+              <div
+                key={stop.id}
+                className="list-card"
+                style={{ cursor: "pointer" }}
+                onClick={() => {
+                  setSelectedStop(stop);
+                  setActiveTab("map");
+                }}
               >
-                ส่งข้อมูลแจ้งปัญหา
-              </button>
-
-              {reportSubmitted && (
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">
-                  ส่งข้อมูลเรียบร้อยแล้ว ทีมงาน NPRU Smart Tram จะรีบตรวจสอบให้โดยเร็ว
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 14, color: "#111827" }}>
+                    <span
+                      style={{
+                        background: stop.badgeColor,
+                        color: "#fff",
+                        fontSize: 11,
+                        padding: "2px 6px",
+                        borderRadius: 5,
+                        marginRight: 6,
+                      }}
+                    >
+                      {stop.id}
+                    </span>
+                    {stop.name}
+                  </div>
+                  <div style={{ fontSize: 12, color: "#6b7280", marginTop: 4 }}>
+                    ห่างจากคุณ {stop.dist}
+                  </div>
                 </div>
-              )}
-            </form>
+                <span style={{ color: "#2563eb", fontSize: 12, fontWeight: 700 }}>ดูแผนที่ ›</span>
+              </div>
+            ))}
           </div>
         )}
-      </main>
 
-      <footer className="max-w-6xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-        NPRU Smart Tram © 2026 • มหาวิทยาลัยราชภัฏนครปฐม (ข้อมูลตำแหน่งรถในหน้านี้เป็นการจำลองเพื่อแสดงผล)
-      </footer>
-    </div>
+        {/* TAB: SCHEDULE */}
+        {activeTab === "schedule" && (
+          <div className="tab-content">
+            <div className="section-title">ตารางเวลาเดินรถ</div>
+            {SCHEDULES.map((item, idx) => (
+              <div key={idx} className="list-card">
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 14, color: "#111827" }}>{item.period}</div>
+                  <div style={{ fontSize: 12.5, color: "#4b5563", marginTop: 3 }}>{item.time}</div>
+                </div>
+                <span className="seat-badge">{item.freq}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* TAB: PROFILE */}
+        {activeTab === "profile" && (
+          <div className="tab-content">
+            <div className="section-title">โปรไฟล์ผู้ใช้งาน</div>
+            <div className="list-card" style={{ flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+              <div style={{ fontWeight: 800, fontSize: 15, color: "#111827" }}>นักศึกษา มรภ.นครปฐม</div>
+              <div style={{ fontSize: 12.5, color: "#6b7280" }}>NPRU Smart Tram Member</div>
+              <div style={{ fontSize: 12, color: "#15803d", marginTop: 4 }}>● สถานะบริการ: เปิดให้บริการปกติ</div>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Navigation */}
+        <nav className="bottom-nav">
+          <button
+            className={`nav-item ${activeTab === "map" ? "active" : ""}`}
+            onClick={() => setActiveTab("map")}
+          >
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3z" strokeLinejoin="round" />
+              <path d="M9 3v15M15 6v15" />
+            </svg>
+            <span>แผนที่</span>
+          </button>
+
+          <button
+            className={`nav-item ${activeTab === "stops" ? "active" : ""}`}
+            onClick={() => setActiveTab("stops")}
+          >
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <rect x="5" y="4" width="14" height="14" rx="3" />
+              <path d="M5 11h14M8 18l-1 2M16 18l1 2" strokeLinecap="round" />
+            </svg>
+            <span>ป้ายจอด (16)</span>
+          </button>
+
+          <button
+            className={`nav-item ${activeTab === "schedule" ? "active" : ""}`}
+            onClick={() => setActiveTab("schedule")}
+          >
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M16 3v4M8 3v4M3 10h18" strokeLinecap="round" />
+            </svg>
+            <span>ตารางเวลา</span>
+          </button>
+
+          <button
+            className={`nav-item ${activeTab === "profile" ? "active" : ""}`}
+            onClick={() => setActiveTab("profile")}
+          >
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 19c1.5-3.5 4.2-5 7-5s5.5 1.5 7 5" strokeLinecap="round" />
+            </svg>
+            <span>โปรไฟล์</span>
+          </button>
+        </nav>
+      </div>
+    </>
   );
 }
